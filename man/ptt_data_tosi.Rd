@@ -9,19 +9,28 @@ ptt_data_tosi(
   lang = NULL,
   col_mode = "ids",
   source_filter = NULL,
-  aggregation = NULL
+  aggregation = NULL,
+  domain_mode = "labels",
+  labels = TRUE
 )
 }
 \arguments{
 \item{table_id}{Tosi table identifier.}
 
-\item{lang}{Language passed to Tosi; NULL uses its session preference.}
+\item{lang}{Language passed to Tosi; \code{NULL} uses its session preference.}
 
 \item{col_mode}{Tosi column naming mode, defaulting to identifiers.}
 
 \item{source_filter}{Source selection passed to Tosi.}
 
 \item{aggregation}{Aggregation passed to Tosi.}
+
+\item{domain_mode}{Use \code{"labels"} (default) or \code{"codes"} for dimension cells
+where supported. This does not change the language or column naming mode.}
+
+\item{labels}{If \code{TRUE} (default), respect \code{domain_mode}. If \code{FALSE}, request
+\code{"codes"} regardless of \code{domain_mode}. Neither setting changes \code{lang} or
+\code{col_mode}.}
 }
 \value{
 A tibble in PTT column conventions, with a \code{frequency} attribute when
@@ -34,5 +43,5 @@ Retains canonical dimensions and schema-derived replacements, cleans column
 names, converts character columns to factors, and supplies a plotting frequency
 when available. Notifies the optional \code{vakka.tosi.collect} callback once with
 the original schema before conversion. By default Tosi uses the session
-language preference and identifier column names.
+language preference, identifier column names, and labels in dimension cells.
 }

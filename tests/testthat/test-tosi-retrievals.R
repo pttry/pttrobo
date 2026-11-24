@@ -33,13 +33,14 @@ test_that("Tosi wrapper preserves identifier defaults and forwards selection", {
   }, .package = "tosi")
   expect_identical(as.list(formals(ptt_data_tosi)), alist(
     table_id = , lang = NULL, col_mode = "ids",
-    source_filter = NULL, aggregation = NULL
+    source_filter = NULL, aggregation = NULL, domain_mode = "labels",
+    labels = TRUE
   ))
   out <- ptt_data_tosi("statfin/khi/11xl.px")
   expect_identical(calls[[1]], list(
     "statfin/khi/11xl.px",
     source_filter = NULL, aggregation = NULL,
-    format = "tbl", lang = NULL, col_mode = "ids"
+    format = "tbl", lang = NULL, col_mode = "ids", domain_mode = "labels"
   ))
   expect_named(out, c(
     "time", "tiedot", "indeksisarja",
@@ -55,20 +56,41 @@ test_that("Tosi wrapper preserves identifier defaults and forwards selection", {
   expect_identical(schemas[[1]], attr(x, "schema"))
 
   x <- tosi_fixture()
-  ptt_data_tosi("table",
-    lang = "codes", col_mode = "labels",
-    source_filter = list(tiedot = "x"), aggregation = "sum"
+  ptt_data_tosi(
+    "table", "fi", "labels", list(tiedot = "x"), list(group = "total"), "codes"
   )
   expect_identical(calls[[2]], list(
     "table",
-    source_filter = list(tiedot = "x"), aggregation = "sum",
-    format = "tbl", lang = "codes", col_mode = "labels"
+    source_filter = list(tiedot = "x"), aggregation = list(group = "total"),
+    format = "tbl", lang = "fi", col_mode = "labels", domain_mode = "codes"
   ))
   expect_length(schemas, 2L)
+
+  # Tosi resolves the legacy language shorthand, even with a default domain mode.
+  ptt_data_tosi(
+    "table", "codes", "labels", list(tiedot = "x"), list(group = "total")
+  )
+  expect_identical(calls[[3]], list(
+    "table",
+    source_filter = list(tiedot = "x"), aggregation = list(group = "total"),
+    format = "tbl", lang = "codes", col_mode = "labels", domain_mode = "labels"
+  ))
+
   legacy <- ptt_data_robo_l("table")
-  expect_null(calls[[3]]$lang)
-  expect_identical(calls[[3]]$col_mode, "labels")
+  expect_null(calls[[4]]$lang)
+  expect_identical(calls[[4]]$col_mode, "labels")
+  expect_identical(calls[[4]]$domain_mode, "labels")
   expect_identical(legacy, ptt_data_tosi("table", col_mode = "labels"))
+
+  ptt_data_tosi(
+    "table", lang = "fi", source_filter = list(tiedot = "x"),
+    aggregation = list(group = "total"), domain_mode = "labels", labels = FALSE
+  )
+  expect_identical(calls[[6]], list(
+    "table",
+    source_filter = list(tiedot = "x"), aggregation = list(group = "total"),
+    format = "tbl", lang = "fi", col_mode = "ids", domain_mode = "codes"
+  ))
 })
 
 test_that("Tosi wrapper derives plotting frequency from typed frequency columns", {
@@ -101,11 +123,12 @@ test_that("typed retrieval is converted before factors and notifies the collecto
   })
   local_mocked_bindings(tosi_data = function(
     path, source_filter = NULL,
-    aggregation = NULL, lang = NULL, col_mode = "labels", format = "tbl"
+    aggregation = NULL, lang = NULL, col_mode = "labels",
+    domain_mode = NULL, format = "tbl"
   ) {
     calls[[length(calls) + 1L]] <<- list(
       path = path, source_filter = source_filter,
-      lang = lang, col_mode = col_mode
+      lang = lang, col_mode = col_mode, domain_mode = domain_mode
     )
     x
   }, .package = "tosi")
@@ -118,14 +141,59 @@ test_that("typed retrieval is converted before factors and notifies the collecto
   expect_identical(attr(out, "tosi_id"), "statfin/khi_11xl_px")
   expect_identical(schemas[[1]], attr(x, "schema"))
   expect_identical(calls[[1]]$source_filter, list(tiedot = "x"))
-  ptt_data_robo_c("statfin/khi/11xl.px", col_mode = "ids")
-  expect_identical(calls[[2]]$lang, "codes")
-  expect_identical(calls[[2]]$col_mode, "ids")
+  expect_null(calls[[1]]$lang)
+  expect_identical(calls[[1]]$col_mode, "labels")
+  expect_identical(calls[[1]]$domain_mode, "labels")
+
+  ptt_data_robo("statfin/khi/11xl.px", labels = FALSE)
+  expect_null(calls[[2]]$lang)
+  expect_identical(calls[[2]]$domain_mode, "codes")
+  ptt_data_robo_c("statfin/khi/11xl.px", lang = "fi", col_mode = "ids")
+  expect_identical(calls[[3]]$lang, "fi")
+  expect_identical(calls[[3]]$col_mode, "ids")
+  expect_identical(calls[[3]]$domain_mode, "codes")
+
   ptt_data_robo_h("statfin/khi/11xl.px")
-  expect_false("hash" %in% names(calls[[3]]))
+  expect_false("hash" %in% names(calls[[4]]))
+  expect_identical(calls[[4]]$domain_mode, "labels")
   expect_error(ptt_data_robo("x", hash = "old"), "unused argument")
-  both <- ptt_data_robo_b("statfin/khi/11xl.px")
+
+  both <- ptt_data_robo_b("statfin/khi/11xl.px", lang = "fi")
   expect_true(all(c("tiedot", "tiedot_code", "value") %in% names(both)))
+  expect_identical(calls[[5]]$lang, "fi")
+  expect_identical(calls[[6]]$lang, "fi")
+  expect_identical(calls[[5]]$domain_mode, "labels")
+  expect_identical(calls[[6]]$domain_mode, "codes")
+})
+
+test_that("robo forwards positional domain mode and format to Tosi", {
+  x <- tosi_fixture()
+  calls <- list()
+  local_mocked_bindings(tosi_data = function(
+    path, source_filter = NULL, aggregation = NULL, lang = NULL,
+    col_mode = c("labels", "safe_labels", "ids"),
+    domain_mode = c("labels", "codes"), format = "tbl"
+  ) {
+    calls[[length(calls) + 1L]] <<- list(
+      path = path, source_filter = source_filter, aggregation = aggregation,
+      lang = lang, col_mode = col_mode,
+      domain_mode = domain_mode, format = format
+    )
+    x
+  }, .package = "tosi")
+
+  path <- "statfin/khi/11xl.px"
+  ptt_data_robo(path, NULL, NULL, "codes")
+  expect_identical(calls[[1]]$domain_mode, "codes")
+  expect_identical(calls[[1]]$format, "tbl")
+
+  source_filter <- list(tiedot = "x")
+  aggregation <- list(group = "total")
+  ptt_data_robo(path, source_filter, aggregation, "codes", "tbl", lang = "fi")
+  expect_identical(calls[[2]], list(
+    path = path, source_filter = source_filter, aggregation = aggregation,
+    lang = "fi", col_mode = "labels", domain_mode = "codes", format = "tbl"
+  ))
 })
 
 test_that("hidden deflators retrieve native paths and capture both schemas", {
@@ -178,6 +246,10 @@ test_that("YAML retrieval branches retain raw names and native filters", {
   expect_equal(nrow(out$datas$data_1$data), 2L)
   expect_true("Tiedot" %in% names(out$datas$data_1$data))
   expect_length(calls, 4L)
+  expect_identical(
+    lapply(calls, `[[`, "domain_mode"),
+    rep(list("labels"), 4L)
+  )
 })
 
 test_that("filter printers accept dataframes and URL code uses retrieved identity", {

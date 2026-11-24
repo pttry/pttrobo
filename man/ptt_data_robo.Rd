@@ -22,9 +22,9 @@ ptt_data_robo_b(...)
 \item{...}{Arguments to \code{\link[tosi:tosi_data]{tosi::tosi_data()}}, including \code{source_filter}.
 Legacy \code{dl_filter}, \code{hash} and \code{tidy_time} arguments are not supported.}
 
-\item{labels}{Whether to retrieve labels. FALSE requests \code{lang = "codes"};
-\code{col_mode} controls column names, not values. TRUE uses Tosi's language
-preference unless \code{lang} is supplied.}
+\item{labels}{If \code{TRUE} (default), use the requested \code{domain_mode}, which
+defaults to labels. If \code{FALSE}, request source codes in dimension cells
+where supported. Neither choice changes \code{lang} or \code{col_mode}.}
 }
 \description{
 Retrieves an observation table with native time columns, cleans column names,

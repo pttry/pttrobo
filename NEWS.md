@@ -1,3 +1,9 @@
+# pttrobo 0.1.23
+
+* `ptt_data_tosi()` can request dimension codes with `labels = FALSE` or
+  `domain_mode = "codes"`, independently of language and column names. Coded
+  robo helpers now preserve the requested language.
+
 # pttrobo 0.1.22
 
 * Export `ptt_data_tosi()` with identifier column names by default, sharing PTT

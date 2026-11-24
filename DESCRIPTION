@@ -1,7 +1,7 @@
 Package: pttrobo
 Type: Package
 Title: Automation of PTT data
-Version: 0.1.22
+Version: 0.1.23
 Authors@R: c(person("Janne", "Huovari", email = "janne.huovari@ptt.fi", role = c("aut", "cre")))
 Description: Automates data handling and processing in PTT using Tosi.
 License: LGPL (>= 3)
@@ -12,7 +12,7 @@ Imports:
     magrittr,
     forcats,
     stringr,
-    tosi (>= 0.1.2),
+    tosi (>= 0.2.0),
     tibble,
     statfitools,
     lubridate,

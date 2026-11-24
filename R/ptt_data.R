@@ -7,9 +7,9 @@
 #'
 #' @param ... Arguments to [tosi::tosi_data()], including `source_filter`.
 #'   Legacy `dl_filter`, `hash` and `tidy_time` arguments are not supported.
-#' @param labels Whether to retrieve labels. FALSE requests `lang = "codes"`;
-#'   `col_mode` controls column names, not values. TRUE uses Tosi's language
-#'   preference unless `lang` is supplied.
+#' @param labels If `TRUE` (default), use the requested `domain_mode`, which
+#'   defaults to labels. If `FALSE`, request source codes in dimension cells
+#'   where supported. Neither choice changes `lang` or `col_mode`.
 #'
 #' @export
 #' @examples
@@ -26,23 +26,32 @@ ptt_data_robo <- function(..., labels = TRUE) {
 #' names, converts character columns to factors, and supplies a plotting frequency
 #' when available. Notifies the optional `vakka.tosi.collect` callback once with
 #' the original schema before conversion. By default Tosi uses the session
-#' language preference and identifier column names.
+#' language preference, identifier column names, and labels in dimension cells.
 #'
 #' @param table_id Tosi table identifier.
-#' @param lang Language passed to Tosi; NULL uses its session preference.
+#' @param lang Language passed to Tosi; `NULL` uses its session preference.
 #' @param col_mode Tosi column naming mode, defaulting to identifiers.
 #' @param source_filter Source selection passed to Tosi.
 #' @param aggregation Aggregation passed to Tosi.
+#' @param domain_mode Use `"labels"` (default) or `"codes"` for dimension cells
+#'   where supported. This does not change the language or column naming mode.
+#' @param labels If `TRUE` (default), respect `domain_mode`. If `FALSE`, request
+#'   `"codes"` regardless of `domain_mode`. Neither setting changes `lang` or
+#'   `col_mode`.
 #' @return A tibble in PTT column conventions, with a `frequency` attribute when
 #'   one supported frequency is available and a canonical `tosi_id` attribute
 #'   (`connector_id/object_id`) for YAML output. The identity attribute is additive
 #'   metadata; it does not change columns or values.
 #' @export
-ptt_data_tosi <- function(table_id, lang = NULL, col_mode = "ids",
-                          source_filter = NULL, aggregation = NULL) {
+ptt_data_tosi <- function(
+  table_id, lang = NULL, col_mode = "ids",
+  source_filter = NULL, aggregation = NULL, domain_mode = "labels",
+  labels = TRUE
+) {
   ptt_tosi_data(
     table_id,
     lang = lang, col_mode = col_mode,
+    domain_mode = domain_mode, labels = labels,
     source_filter = source_filter, aggregation = aggregation, format = "tbl"
   ) |> ptt_tosi_clean()
 }
@@ -56,10 +65,16 @@ ptt_tosi_clean <- function(x) {
 }
 
 # YAML consumers retain source column names; PTT helpers clean them afterwards.
-ptt_tosi_data <- function(..., labels = TRUE, lang = NULL, col_mode = "labels") {
+# Keep Tosi's positional order with lang and col_mode supplied by name.
+ptt_tosi_data <- function(
+  path, source_filter = NULL, aggregation = NULL,
+  domain_mode = "labels", format = "tbl", ...,
+  labels = TRUE, lang = NULL, col_mode = "labels"
+) {
   ptt_tosi_table(tosi::tosi_data(
-    ...,
-    lang = if (labels) lang else "codes", col_mode = col_mode
+    path, source_filter = source_filter, aggregation = aggregation,
+    format = format, lang = lang, col_mode = col_mode,
+    domain_mode = if (labels) domain_mode else "codes", ...
   ))
 }
 
