@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="icon" viewBox="0 0 140 110" role="img" aria-labelledby="title desc">
+  <title id="title">TosiData mark</title>
+  <desc id="desc">TosiData TD monogram.</desc>
+  <!-- Plotly applies its modebar colors to paths within .icon. -->
+  <path d="M0 1H94V16H51V109H35V16H0Z
+           M64 1H91C118 1 139 25 139 55C139 85 118 109 91 109H64V94H90C108.5 94 122 77 122 55C122 33 108.5 16 90 16H64Z
+           M66 34H97a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H66a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3Z
+           M66 59H97a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H66a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3Z"/>
+</svg>
